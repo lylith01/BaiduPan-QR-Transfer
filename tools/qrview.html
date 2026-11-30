@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>QB 视图</title>
+  <style>
+    body { margin: 0; background: #fff; font: 13px system-ui, sans-serif; }
+    #stage { position: absolute; left: 40px; top: 110px; width: 300px; height: 300px; background: #fff; }
+    #stage img { width: 300px; height: 300px; image-rendering: pixelated; display: block; }
+    #info { position: absolute; left: 40px; top: 60px; color: #333; }
+  </style>
+</head>
+<body>
+  <div id="info"></div>
+  <div id="stage"><img id="qr" alt=""></div>
+  <script>
+    const n = new URLSearchParams(location.search).get('n') || 'test1';
+    document.getElementById('qr').src = '/tools/qrset/' + n + '.png';
+    document.getElementById('info').textContent = '当前二维码：' + n;
+  </script>
+</body>
+</html>

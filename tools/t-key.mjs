@@ -1,0 +1,15 @@
+﻿const E = process.argv[2];
+const ls = await (await fetch(E + "/json/list")).json();
+const t = ls.find(x => x.type === "page" && x.url.includes("8899"));
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+let id = 0; const pend = new Map();
+ws.addEventListener("message", ev => { const m = JSON.parse(ev.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } });
+const call = (method, params={}) => { const i = ++id; ws.send(JSON.stringify({id:i,method,params})); return new Promise(r=>pend.set(i,r)); };
+await new Promise(r => ws.addEventListener("open", r, {once:true}));
+await call("Runtime.enable");
+await call("Input.dispatchKeyEvent", { type:"keyDown", modifiers: 1|8, key:"Q", code:"KeyQ", windowsVirtualKeyCode:81 });
+await call("Input.dispatchKeyEvent", { type:"keyUp", modifiers: 1|8, key:"Q", code:"KeyQ", windowsVirtualKeyCode:81 });
+await new Promise(r=>setTimeout(r,1500));
+const r = await call("Runtime.evaluate", { expression: `JSON.stringify({overlay: !!document.getElementById('__panqr_ov_host__')})`, returnByValue:true });
+console.log("Alt+Shift+Q 之后:", r.result?.result?.value);
+ws.close();
