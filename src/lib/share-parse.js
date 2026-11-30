@@ -70,22 +70,99 @@
     return -1;
   }
 
-  /** 抓分享页里的 yunData（`window.yunData = {...}` 或 `yunData.setData({...})`） */
+  /** 抓分享页里的 yunData / locals.mset（优先返回带 shareid/share_uk/file_list 的合法 JSON） */
   function extractYunData(html) {
-    const marker = /(?:window\.)?yunData\s*(?:=|\.setData\s*\()\s*/g;
+    const src = String(html || '');
+    const marker = /(?:(?:window\.)?yunData\s*(?:=|\.setData\s*\()|(?:window\.)?locals\.mset\s*\()\s*/g;
+    let best = null;
     let m;
-    while ((m = marker.exec(html)) !== null) {
+    while ((m = marker.exec(src)) !== null) {
       const start = m.index + m[0].length;
-      if (html[start] !== '{') continue;
-      const end = findJsonEnd(html, start);
+      if (src[start] !== '{') continue;
+      const end = findJsonEnd(src, start);
       if (end < 0) continue;
       try {
-        return JSON.parse(html.slice(start, end + 1));
+        const obj = JSON.parse(src.slice(start, end + 1));
+        if (!obj || typeof obj !== 'object') continue;
+        if (Array.isArray(obj.file_list) && obj.file_list.length > 0 && (obj.shareid || obj.share_uk)) {
+          return obj;
+        }
+        if (!best || ((obj.shareid || obj.share_uk) && !(best.shareid || best.share_uk))) {
+          best = obj;
+        }
       } catch {
         /* 候选不是合法 JSON，继续找下一个 */
       }
     }
-    return null;
+    return best;
+  }
+
+  /**
+   * 稳健提取分享页 JSON 数据块：
+   * 1) 优先匹配 locals.mset({...}) / yunData = {...}；
+   * 2) 兜底遍历所有 "share_uk": / "shareid": 键名（带冒号，避开插件配置数组里的 ["share_uk","shareid"]）。
+   */
+  function extractShareJson(html) {
+    const src = String(html || '');
+    const direct = extractYunData(src);
+    if (direct && (direct.share_uk || direct.shareid)) {
+      if (Array.isArray(direct.file_list) && direct.file_list.length > 0) return direct;
+    }
+
+    let best = direct && (direct.share_uk || direct.shareid) ? direct : null;
+    const anchors = ['"share_uk":', '"shareid":'];
+    for (const anchor of anchors) {
+      let from = 0;
+      let tries = 0;
+      while ((from = src.indexOf(anchor, from)) >= 0 && tries < 20) {
+        tries += 1;
+        const opens = [];
+        for (let i = from; i >= 0 && opens.length < 80; i -= 1) {
+          if (src[i] === '{') opens.push(i);
+        }
+        for (const start of opens) {
+          const end = findJsonEnd(src, start);
+          if (end < from) continue;
+          try {
+            const o = JSON.parse(src.slice(start, end + 1));
+            if (o && (o.share_uk || o.shareid)) {
+              if (Array.isArray(o.file_list) && o.file_list.length > 0) return o;
+              if (!best) best = o;
+              break;
+            }
+          } catch {
+            /* 试更外层 */
+          }
+        }
+        from += anchor.length;
+      }
+    }
+    return best;
+  }
+
+  /** 判断分享页是否真正失效（有效分享数据优先，过滤企业认证徽章等隐藏模板文案） */
+  function isInvalidShareHtml(html, finalUrl, status, parsedData) {
+    if (status && status >= 400) return true;
+    if (/\/share\/error/i.test(String(finalUrl || ''))) return true;
+    const raw = String(html || '');
+    const title = (raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
+    if (/链接不存在|已失效|你来晚了|分享已取消|分享已过期|链接已过期|页面不存在/.test(title)) return true;
+
+    const hasValidData = !!(
+      parsedData &&
+      (parsedData.shareid || parsedData.shareUk) &&
+      ((Array.isArray(parsedData.fileList) && parsedData.fileList.length > 0) || parsedData.isdir === true)
+    );
+    if (hasValidData) return false;
+
+    // 过滤百度新版分享页自带的企业认证状态模板块（含静态“已失效”字样）
+    const cleaned = stripScriptsAndStyles(raw).replace(
+      /<div[^>]*class=["'][^"']*cert-user-share-bind-info[^"']*["'][^>]*>[\s\S]*?<\/div>/gi,
+      ' '
+    );
+    return /链接不存在|已失效|你来晚了|分享已取消|分享的文件已经被取消|涉及侵权|分享已过期|链接已过期|已被删除|文件已删除/.test(
+      cleaned + ' ' + title
+    );
   }
 
   /** 正则兜底取字段 */
@@ -268,6 +345,8 @@
     parseShare,
     findJsonEnd,
     extractYunData,
+    extractShareJson,
+    isInvalidShareHtml,
     reField,
     normalizeDir,
     normalizeRecentDirs,

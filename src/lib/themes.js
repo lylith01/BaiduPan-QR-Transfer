@@ -256,8 +256,9 @@
       .fab:hover { background: #06210d !important; box-shadow: 0 0 22px rgba(0,255,65,.7) !important; }
       .panel, .card { background: #040d06 !important; color: #b7ffca !important; border-radius: 4px !important;
         border: 1.5px solid #00ff41 !important;
-        box-shadow: 0 0 28px rgba(0,255,65,.28), inset 0 0 18px rgba(0,255,65,.06) !important; position: relative; }
-      .card.embedded { border: none !important; box-shadow: none !important; border-radius: 0 !important; }
+        box-shadow: 0 0 28px rgba(0,255,65,.28), inset 0 0 18px rgba(0,255,65,.06) !important; }
+      .panel { position: relative; }
+      .card.embedded { position: relative; border: none !important; box-shadow: none !important; border-radius: 0 !important; }
       .panel::after, .card::after { content: ""; position: absolute; inset: 0; pointer-events: none;
         background: repeating-linear-gradient(0deg, rgba(0,255,65,.045) 0px, rgba(0,255,65,.045) 1px, transparent 1px, transparent 3px); }
       .hd { background: linear-gradient(90deg,#021407,#062a10,#021407) !important; color: #00ff41 !important;

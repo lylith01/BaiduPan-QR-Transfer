@@ -11,6 +11,8 @@
   const {
     parseShare,
     extractYunData,
+    extractShareJson,
+    isInvalidShareHtml,
     reField,
     normalizeDir,
     surlVariants,
@@ -213,11 +215,14 @@
     return null;
   }
 
-  /** 兼容：新版 JSON 数据块 → 老版 yunData(JSON) → 正则兜底 */
+  /** 兼容：locals.mset / 新版 JSON 数据块 → 老版 yunData(JSON) → 正则兜底 */
   function extractShareData(html) {
-    const blob = findJsonBlob(html, '"share_uk"') || findJsonBlob(html, '"shareid"');
-    const legacy = extractYunData(html);
-    const obj = blob || legacy || {};
+    const blob =
+      (extractShareJson && extractShareJson(html)) ||
+      findJsonBlob(html, '"share_uk":') ||
+      findJsonBlob(html, '"shareid":') ||
+      extractYunData(html);
+    const obj = blob || {};
     const shareid = String(obj.shareid || reField(html, 'shareid') || '');
     const shareUk = String(
       obj.share_uk || obj.shareUk || reField(html, 'share_uk') || obj.uk || reField(html, 'uk') || ''
@@ -229,6 +234,7 @@
     }
     const fileList = Array.isArray(obj.file_list) ? obj.file_list : [];
     const isPublic = obj.public === undefined || obj.public === null ? null : Number(obj.public);
+    const firstFileName = fileList.length && fileList[0] ? fileList[0].server_filename || '' : '';
     return {
       shareid,
       shareUk,
@@ -236,20 +242,19 @@
       fileList,
       isPublic: Number.isNaN(isPublic) ? null : isPublic,
       isdir: obj.isdir === 1 || obj.isdir === true,
-      title: obj.title || obj.server_filename || '',
+      title: obj.title || obj.server_filename || firstFileName || '',
     };
   }
 
-  function isInvalidResponse(res) {
+  function isInvalidResponse(res, parsedData) {
     if (!res) return true;
+    const data = parsedData || extractShareData(res.text || '');
+    if (isInvalidShareHtml) {
+      return isInvalidShareHtml(res.text || '', res.finalUrl || '', res.status, data);
+    }
     if (res.status >= 400) return true;
     if (/\/share\/error/i.test(res.finalUrl || '')) return true;
-    const html = res.text || '';
-    const visible = stripScriptsAndStyles(html);
-    const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
-    return /链接不存在|已失效|你来晚了|分享已取消|分享的文件已经被取消|涉及侵权|分享已过期|链接已过期|已被删除|文件已删除/.test(
-      visible + ' ' + title
-    );
+    return false;
   }
 
   function isInitResponse(res) {
@@ -285,9 +290,9 @@
         if (!pwd) return r;
         continue;
       }
-      if (!isInvalidResponse(r)) {
-        const d = extractShareData(r.text || '');
-        if (d.fileList.length > 0 || d.isdir === true) return r;
+      const d = extractShareData(r.text || '');
+      if (!isInvalidResponse(r, d) && (d.fileList.length > 0 || d.isdir === true)) {
+        return r;
       }
     }
 
@@ -339,11 +344,8 @@
     const html = (page && page.text) || '';
     const visible = stripScriptsAndStyles(html);
     const pageTitle = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
-    const invalidText =
-      /\/share\/error/i.test((page && page.finalUrl) || '') ||
-      /链接不存在|已失效|你来晚了|分享已取消|分享的文件已经被取消|涉及侵权|分享已过期|链接已过期|已被删除|文件已删除/.test(
-        visible + ' ' + pageTitle
-      );
+    const data = extractShareData(html);
+    const invalidText = isInvalidResponse(page, data);
     const stillInit =
       /\/share\/init|\/wap\/init/i.test((page && page.finalUrl) || '') ||
       /请输入提取码|输入提取码/.test(visible) ||
@@ -351,7 +353,6 @@
 
     if (invalidText) return { errno: 105, msg: '分享链接已失效' };
 
-    const data = extractShareData(html);
     // 强判据：只有"拿到分享页且确实有内容"才算通过。
     // 实测未校验提取码的 init 页也有 shareid，但 file_list 恒为 0 且无 isdir。
     const hasContent = data.fileList.length > 0 || data.isdir === true;
