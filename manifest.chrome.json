@@ -1,0 +1,97 @@
+{
+  "manifest_version": 3,
+  "name": "网盘扫码转存 · Pan QR Transfer",
+  "version": "3.4.0",
+  "description": "自定义热键截图框选二维码（兼容圆点/小恐龙/彩色等异形美化码）：百度网盘分享码小窗转存；通用二维码预览/播放/下载；内置多套主题风格一键切换与自定义。",
+  "minimum_chrome_version": "102",
+  "permissions": [
+    "storage",
+    "tabs",
+    "scripting",
+    "activeTab",
+    "downloads",
+    "cookies"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "options_ui": {
+    "page": "src/options/options.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_title": "网盘扫码转存（点击开关面板）"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "commands": {
+    "shot-qr": {
+      "description": "截图识码（浏览器级快捷键，可选）"
+    },
+    "shot-qr-transfer": {
+      "description": "截图识码并直接转存（浏览器级快捷键，可选）"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "vendor/jsQR.js",
+        "src/lib/api.js",
+        "src/lib/themes.js",
+        "src/lib/hotkeys.js",
+        "src/lib/share-parse.js",
+        "src/lib/qr-utils.js",
+        "src/lib/qr-decoder.js",
+        "src/content/overlay.js",
+        "src/content/popover.js",
+        "src/content/ui.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "*://pan.baidu.com/*",
+        "*://yun.baidu.com/*"
+      ],
+      "js": [
+        "src/lib/api.js",
+        "src/lib/share-parse.js",
+        "src/content/bridge.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "src/lib/api.js",
+        "src/lib/hotkeys.js",
+        "src/content/keys.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}

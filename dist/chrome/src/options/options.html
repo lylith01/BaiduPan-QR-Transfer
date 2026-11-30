@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>网盘扫码转存 · 设置</title>
+  <style>
+    :root { color-scheme: light; }
+    body {
+      margin: 0; padding: 22px 20px 40px; background: #f6f8fb; color: #1b1f24;
+      font: 13px/1.6 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    h1 { font-size: 17px; margin: 0 0 4px; }
+    .sub { color: #64748b; font-size: 12px; margin-bottom: 18px; }
+    .card { background: #fff; border: 1px solid #e6ebf2; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+    .card h2 { font-size: 13px; margin: 0 0 4px; }
+    .card .desc { color: #64748b; font-size: 11.5px; margin-bottom: 10px; }
+    .hkrow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px dashed #eef2f7; }
+    .hkrow:first-of-type { border-top: none; }
+    .hkrow .name { width: 150px; flex: none; font-size: 12.5px; }
+    .chord {
+      min-width: 190px; padding: 7px 10px; border: 1px solid #d7dde5; border-radius: 8px; background: #fbfcfe;
+      font: 12px/1.4 ui-monospace, Consolas, monospace; cursor: pointer; text-align: center; user-select: none;
+    }
+    .chord.recording { border-color: #2b6cff; background: #eef4ff; color: #1a4fd8; }
+    .chord.empty { color: #94a3b8; }
+    .verdict { font-size: 11.5px; flex: 1; min-width: 0; }
+    .verdict.ok { color: #15803d; }
+    .verdict.warn { color: #b45309; }
+    .verdict.error { color: #b91c1c; }
+    .row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+    .row label { width: 150px; flex: none; font-size: 12.5px; }
+    input[type=text] { flex: 1; padding: 7px 9px; font-size: 12px; border: 1px solid #d7dde5; border-radius: 8px; outline: none; background: #fbfcfe; }
+    input[type=text]:focus { border-color: #2b6cff; background: #fff; }
+    button { padding: 7px 13px; font-size: 12.5px; font-weight: 600; border-radius: 8px; border: 1px solid transparent; cursor: pointer; }
+    button.primary { background: #2b6cff; color: #fff; }
+    button.ghost { background: #f1f5f9; color: #334155; border-color: #e2e8f0; }
+    button:disabled { opacity: .55; cursor: default; }
+    .foot { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+    .saved { color: #15803d; font-size: 12px; }
+    .warnbox { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 10px; padding: 10px 12px; font-size: 12px; margin-bottom: 12px; display: none; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    td { padding: 4px 6px; border-bottom: 1px solid #f1f5f9; }
+    td:first-child { width: 120px; color: #334155; font-family: ui-monospace, Consolas, monospace; }
+    .muted { color: #64748b; }
+    code { background: #f1f5f9; padding: 1px 5px; border-radius: 5px; font-size: 11.5px; }
+    .recent-wrap { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #eef2f7; }
+    .recent-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; color: #475569; }
+    .recent-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .rchip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px;
+      background: #f1f5f9; border: 1px solid #e2e8f0; font-size: 12px; color: #334155; }
+    .rchip .cnt { color: #64748b; font-size: 11px; }
+    .rchip .act { color: #2b6cff; cursor: pointer; font-size: 11px; }
+    .rchip .act:hover { text-decoration: underline; }
+    .rchip .rm { color: #94a3b8; cursor: pointer; font-size: 13px; line-height: 1; }
+    .rchip .rm:hover { color: #dc2626; }
+    button.mini { padding: 4px 9px; font-size: 11.5px; }
+    button.danger { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    button.danger:hover { background: #fee2e2; }
+    .acc-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .acc-st { display: flex; align-items: center; gap: 7px; font-size: 12.5px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; flex: none; }
+    .dot.on { background: #16a34a; }
+    .dot.warn { background: #f59e0b; }
+    .dir-display { flex: 1; padding: 7px 10px; font-size: 12.5px; border: 1px solid #e2e8f0; border-radius: 8px;
+      background: #f8fafc; color: #0f172a; font-weight: 600; word-break: break-all; }
+    .dir-picker { display: none; margin-top: 10px; padding: 10px 12px; border: 1px solid #dbe7ff;
+      border-radius: 10px; background: #f8fbff; }
+    .dir-picker.show { display: block; }
+    .dp-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .dp-crumb { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; font-size: 12px; color: #475569; }
+    .dp-crumb span { color: #2b6cff; cursor: pointer; }
+    .dp-crumb span:hover { text-decoration: underline; }
+    .dp-crumb i { color: #cbd5e1; font-style: normal; }
+    .dp-list { border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; max-height: 200px; overflow: auto; }
+    .dp-item { display: flex; align-items: center; gap: 7px; padding: 6px 10px; border-bottom: 1px solid #f1f5f9;
+      cursor: pointer; font-size: 12.5px; color: #1d4ed8; }
+    .dp-item:last-child { border-bottom: none; }
+    .dp-item:hover { background: #f0f6ff; }
+    .dp-empty { padding: 14px; text-align: center; color: #94a3b8; font-size: 12px; }
+    .errtxt { color: #b91c1c; font-size: 12px; margin-top: 4px; }
+    .theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+    .tcard { border: 2px solid #e2e8f0; border-radius: 10px; overflow: hidden; background: #fff; cursor: pointer;
+      transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease; display: flex; flex-direction: column; }
+    .tcard:hover { transform: translateY(-1px); border-color: #93c5fd; }
+    .tcard.on { border-color: #2b6cff; box-shadow: 0 0 0 2px rgba(43,108,255,.18); }
+    .tthumb { height: 74px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .tthumb img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+    .tthumb.t-default { background: linear-gradient(135deg,#2b6cff,#1a4fd8); color: #fff; font-weight: 700; font-size: 13px; letter-spacing: .5px; }
+    .tthumb.t-custom { background: linear-gradient(135deg,#6366f1,#ec4899,#f59e0b); color: #fff; font-weight: 700; font-size: 13px; }
+    .tthumb.t-waifu img { image-rendering: pixelated; }
+    .tbody { padding: 8px 10px; }
+    .thead { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
+    .tname { font-size: 12.5px; font-weight: 700; }
+    .tbadge { font-size: 10.5px; padding: 1px 6px; border-radius: 999px; background: #eef4ff; color: #1d4ed8; font-weight: 600; display: none; }
+    .tcard.on .tbadge { display: inline-block; }
+    .tdesc { font-size: 11px; color: #64748b; line-height: 1.4; }
+    .custom-panel { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #e2e8f0; display: none; }
+    .custom-panel.show { display: block; }
+    .color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; margin: 8px 0 10px; }
+    .citem { display: flex; align-items: center; gap: 6px; padding: 5px 7px; border: 1px solid #e2e8f0; border-radius: 8px; background: rgba(148,163,184,.06); }
+    .citem input[type=color] { width: 24px; height: 24px; border: none; padding: 0; background: transparent; cursor: pointer; flex: none; }
+    .citem span { font-size: 11.5px; flex: 1; min-width: 0; }
+    select { padding: 6px 8px; font-size: 12px; border: 1px solid #d7dde5; border-radius: 8px; background: #fbfcfe; outline: none; }
+    .banner-prev { margin-top: 6px; border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0; max-height: 96px; display: none; }
+    .banner-prev.show { display: block; }
+    .banner-prev img { width: 100%; height: 96px; object-fit: cover; display: block; }
+  </style>
+  <style id="panqrThemeStyle"></style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>网盘扫码转存 · 设置</h1>
+    <div class="sub">热键自己录，程序里没有写死；录的时候会做冲突校验。</div>
+
+    <div class="warnbox" id="permWarn">
+      Firefox 需要「访问所有网站」权限才能截屏。点右边按钮授权一次即可。
+      <button class="ghost" id="reqPerm" style="margin-left:8px">授权</button>
+    </div>
+
+    <div class="card">
+      <h2>百度网盘账号</h2>
+      <div class="desc">右侧悬浮面板在已登录时会自动隐藏登录按钮；如需切换账号或退出登录，可在此处操作。</div>
+      <div class="acc-row">
+        <div class="acc-st"><span class="dot" id="accDot"></span><span id="accText">正在检查登录状态…</span></div>
+        <div class="foot" style="margin-top:0">
+          <button class="primary mini" id="accLogin" style="display:none">登录百度网盘</button>
+          <button class="danger mini" id="accLogout" style="display:none">退出登录</button>
+          <button class="ghost mini" id="accRefresh">刷新状态</button>
+        </div>
+      </div>
+      <div class="muted" id="accMsg" style="margin-top:6px;font-size:12px"></div>
+    </div>
+
+    <div class="card">
+      <div class="acc-row" style="margin-bottom:4px">
+        <h2 style="margin:0">UI 美术风格与自定义</h2>
+        <div class="foot" style="margin-top:0">
+          <button class="ghost mini" id="cycleThemeBtn">🎨 一键切换下一个</button>
+          <button class="ghost mini" id="toggleCustomBtn">展开自定义编辑器</button>
+        </div>
+      </div>
+      <div class="desc">点击下方风格卡片（或点击右下角面板/弹窗顶部的 <code>🎨</code> 按钮）即可一键切换整个插件的美术风格，所有标签页实时同步。</div>
+
+      <div class="theme-grid" id="themeGrid">
+        <div class="tcard" data-theme="DEFAULT">
+          <div class="tthumb t-default">DEFAULT · 清爽蓝</div>
+          <div class="tbody">
+            <div class="thead"><span class="tname">DEFAULT</span><span class="tbadge">使用中</span></div>
+            <div class="tdesc">保留原版清爽现代蓝色 UI，简洁干练不打扰。</div>
+          </div>
+        </div>
+        <div class="tcard" data-theme="JIA_HAO">
+          <div class="tthumb"><img src="../../assets/jiahao-banner.jpg" alt="JIA_HAO" /></div>
+          <div class="tbody">
+            <div class="thead"><span class="tname">JIA_HAO</span><span class="tbadge">使用中</span></div>
+            <div class="tdesc">暗黑量子矩阵终端：深空黑底融合 CRT 荧光绿扫描线与实时安全遥测总线，打造专业级极客渗透交互体验。</div>
+          </div>
+        </div>
+        <div class="tcard" data-theme="AI_CHAN_WAIFUS">
+          <div class="tthumb t-waifu"><img src="../../assets/waifu-banner.jpg" alt="AI_CHAN_WAIFUS" /></div>
+          <div class="tbody">
+            <div class="thead"><span class="tname">AI_CHAN_WAIFUS</span><span class="tbadge">使用中</span></div>
+            <div class="tdesc">像素二次元满级 CP：哈基米猫娘 Gemini × 蓝色大肥鱼女仆 DeepSeek 贴贴限定！</div>
+          </div>
+        </div>
+        <div class="tcard" data-theme="CUSTOM">
+          <div class="tthumb t-custom">CUSTOM · 自由定制</div>
+          <div class="tbody">
+            <div class="thead"><span class="tname">CUSTOM</span><span class="tbadge">使用中</span></div>
+            <div class="tdesc">自定义配色、圆角、字体、面板标题、气泡文案与专属横幅图片。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="custom-panel" id="customPanel">
+        <div class="acc-row" style="margin-bottom:6px">
+          <strong style="font-size:12.5px">自定义 UI 元素编辑器</strong>
+          <div class="foot" style="margin-top:0">
+            <span class="muted" style="font-size:11px">套用模板：</span>
+            <button class="ghost mini" data-import-preset="DEFAULT">清爽蓝</button>
+            <button class="ghost mini" data-import-preset="JIA_HAO">矩阵终端绿</button>
+            <button class="ghost mini" data-import-preset="AI_CHAN_WAIFUS">粉紫像素</button>
+          </div>
+        </div>
+
+        <div class="color-grid">
+          <label class="citem"><input type="color" id="ctPrimary" /><span>主色</span></label>
+          <label class="citem"><input type="color" id="ctPrimaryDark" /><span>渐变深色</span></label>
+          <label class="citem"><input type="color" id="ctBg" /><span>面板背景</span></label>
+          <label class="citem"><input type="color" id="ctSurface" /><span>卡片/输入框底色</span></label>
+          <label class="citem"><input type="color" id="ctText" /><span>主文字色</span></label>
+          <label class="citem"><input type="color" id="ctMuted" /><span>次要文字色</span></label>
+          <label class="citem"><input type="color" id="ctBorder" /><span>边框色</span></label>
+        </div>
+
+        <div class="row">
+          <label>圆角大小（<span id="ctRadiusVal">12</span>px）</label>
+          <input type="range" id="ctRadius" min="0" max="20" step="1" style="flex:1" />
+        </div>
+        <div class="row">
+          <label>字体风格</label>
+          <select id="ctFont" style="flex:1">
+            <option value="default">系统默认无衬线</option>
+            <option value="mono">极客等宽终端字体</option>
+            <option value="pixel">复古像素风字体</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>自定义风格名称</label>
+          <input type="text" id="ctName" maxlength="24" placeholder="自定义风格" />
+        </div>
+        <div class="row">
+          <label>面板标题文字</label>
+          <input type="text" id="ctTitle" maxlength="32" placeholder="网盘扫码转存" />
+        </div>
+        <div class="row">
+          <label>右下角气泡文案</label>
+          <input type="text" id="ctFabText" maxlength="24" placeholder="📥 网盘转存" />
+        </div>
+        <div class="row">
+          <label>顶部横幅图片</label>
+          <input type="text" id="ctBannerUrl" placeholder="输入 https:// 图片链接，或点击右侧上传本地图片" />
+          <label class="ghost mini" style="width:auto;padding:5px 9px;border-radius:8px;border:1px solid #e2e8f0;background:#f1f5f9;color:#334155;cursor:pointer;font-weight:600;font-size:11.5px">
+            上传图片<input type="file" id="ctBannerFile" accept="image/*" style="display:none" />
+          </label>
+          <button class="ghost mini" id="ctBannerClear">清除</button>
+        </div>
+        <div class="banner-prev" id="ctBannerPrev"><img id="ctBannerPrevImg" alt="自定义横幅预览" /></div>
+
+        <div class="foot" style="margin-top:10px">
+          <button class="primary" id="ctApply">保存并应用自定义风格</button>
+          <button class="ghost" id="ctReset">恢复自定义默认</button>
+          <span class="saved" id="themeMsg"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>页面内热键</h2>
+      <div class="desc">
+        这两个热键由扩展在网页里监听，改完立即生效（已打开的页面也会同步）。<br />
+        要求：必须含 <code>Ctrl</code> / <code>Alt</code> / <code>Cmd</code> 之一；不能是浏览器保留键；不能两个动作重复。
+      </div>
+
+      <div class="hkrow">
+        <div class="name">截图识码</div>
+        <div class="chord" id="chord1" tabindex="0">未设置</div>
+        <div class="verdict" id="v1"></div>
+      </div>
+      <div class="hkrow">
+        <div class="name">截图识码并直接转存</div>
+        <div class="chord" id="chord2" tabindex="0">未设置</div>
+        <div class="verdict" id="v2"></div>
+      </div>
+
+      <div class="foot">
+        <button class="primary" id="save">保存</button>
+        <button class="ghost" id="reset">恢复默认</button>
+        <button class="ghost" id="clear2">清空第二个</button>
+        <span class="saved" id="savedMsg"></span>
+      </div>
+      <div class="desc" style="margin-top:10px;margin-bottom:0">
+        建议避开：<code>Ctrl+Space</code>（输入法）、<code>Ctrl+Alt+Delete</code>、<code>Alt+Tab</code>、<code>Alt+F4</code>；
+        单独按 <code>Alt+Shift</code> 会被输入法当成切换键，但 <code>Alt+Shift+字母</code> 一般没问题。
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>保存位置与常用路径</h2>
+      <div class="desc">默认保存到网盘根目录 <code>/</code>（采用传统目录树点选，避免手输路径出错）；每次保存后会自动记住常用路径，供小窗与次级页一键直达。</div>
+      <div class="row">
+        <label>当前默认保存到</label>
+        <div class="dir-display" id="dirDisplay">/（网盘根目录）</div>
+        <button class="primary mini" id="pickDirBtn">选择网盘目录</button>
+        <button class="ghost mini" id="resetDir">设为根目录 /</button>
+      </div>
+      <div class="dir-picker" id="dirPicker">
+        <div class="dp-bar">
+          <div class="dp-crumb" id="dpCrumb"></div>
+          <button class="ghost mini" id="dpUp" style="display:none">↑ 上一级</button>
+        </div>
+        <div class="dp-list" id="dpList"></div>
+        <div class="row" style="margin-top:8px">
+          <input type="text" id="dpNewName" placeholder="在当前目录新建文件夹" />
+          <button class="ghost mini" id="dpMkdir">新建</button>
+        </div>
+        <div class="errtxt" id="dpErr"></div>
+        <div class="foot">
+          <button class="primary mini" id="dpConfirm">选定当前目录为默认</button>
+          <button class="ghost mini" id="dpClose">收起</button>
+          <span class="muted" id="dpCurTip"></span>
+        </div>
+      </div>
+      <div class="recent-wrap">
+        <div class="recent-head">
+          <span>常用路径记忆（按使用次数与最近使用排序，最多 8 条）</span>
+          <button class="ghost mini" id="clearRecentDirs">清空常用路径</button>
+        </div>
+        <div class="recent-list" id="recentDirsBox"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>按键测试</h2>
+      <div class="desc">
+        点下面的框，再按一次你想用的组合键：这里显示「页面能收到的组合键」，并判断它是否等于你保存的热键。
+        如果这里收到的和你按的不一样（或被输入法吃掉），说明该组合被系统/输入法占用了，换一个。
+      </div>
+      <div class="hkrow">
+        <div class="name">在这里按键</div>
+        <div class="chord empty" id="testBox" tabindex="0">点击后按键</div>
+        <div class="verdict" id="testVerdict"></div>
+      </div>
+      <div class="foot">
+        <span class="muted">提示：设置页里按键只能验证「浏览器能否把键送到页面」，真正触发还需要在普通网页里按。</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>提取码</h2>
+      <div class="desc">
+        默认行为：二维码里带了 <code>?pwd=</code> 就直接用；链接要提取码而码里没有时，小窗会先弹输入框。<br />
+        勾上下面这项可以强制"每次都用提取码确认一次"。
+      </div>
+      <label class="row" style="cursor:pointer;align-items:center">
+        <input type="checkbox" id="alwaysAskPwd" style="width:auto;flex:none" />
+        <span style="flex:1">即使二维码里带了提取码，也先弹提取码输入框确认</span>
+      </label>
+    </div>
+
+    <div class="card">
+      <h2>浏览器级快捷键（可选）</h2>
+      <div class="desc">
+        浏览器级快捷键在后台生效、无需页面焦点（例如在图片查看器、PDF 里也能用），但只能改浏览器里的设置。
+        当前绑定：
+      </div>
+      <table id="browserKeys"><tbody></tbody></table>
+      <div class="foot">
+        <button class="ghost" id="openShortcuts">打开浏览器快捷键设置</button>
+        <span class="muted" id="browserHint"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>冲突速查</h2>
+      <div class="desc">以下是会被浏览器/系统抢走的组合（录这些会直接判红）：</div>
+      <table><tbody id="reservedTable"></tbody></table>
+    </div>
+  </div>
+
+  <script src="../lib/api.js"></script>
+  <script src="../lib/themes.js"></script>
+  <script src="../lib/share-parse.js"></script>
+  <script src="../lib/hotkeys.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

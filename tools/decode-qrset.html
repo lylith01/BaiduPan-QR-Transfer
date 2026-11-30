@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>qrset decode</title></head>
+<body>
+<pre id="out">decoding...</pre>
+<script src="/vendor/jsQR.js"></script>
+<script>
+  const FILES = ['test1.png', 'test2.png', 'test3.png', 'test_disable_1.png'];
+  async function decodeOne(src) {
+    const img = new Image();
+    img.src = src;
+    try { await img.decode(); } catch (e) { return { src, error: 'img load: ' + e.message }; }
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, c.width, c.height);
+    // 原图 + 2 倍放大各试一次
+    let r = jsQR(d.data, c.width, c.height, { inversionAttempts: 'attemptBoth' });
+    if (!r) {
+      const c2 = document.createElement('canvas');
+      c2.width = c.width * 2; c2.height = c.height * 2;
+      const x2 = c2.getContext('2d');
+      x2.imageSmoothingEnabled = true;
+      x2.drawImage(img, 0, 0, c2.width, c2.height);
+      const d2 = x2.getImageData(0, 0, c2.width, c2.height);
+      r = jsQR(d2.data, c2.width, c2.height, { inversionAttempts: 'attemptBoth' });
+    }
+    return { src, size: [img.naturalWidth, img.naturalHeight], text: r ? r.data : '' };
+  }
+  (async () => {
+    const out = [];
+    for (const f of FILES) out.push(await decodeOne('/tools/qrset/' + f));
+    window.__results = out;
+    document.getElementById('out').textContent = JSON.stringify(out, null, 2);
+    document.title = 'DONE ' + out.filter(r => r.text).length + '/' + out.length;
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>QR 解码自检</title></head>
+<body>
+  <h1>QR 解码自检页</h1>
+  <pre id="out">waiting…</pre>
+  <script src="/vendor/jsQR.js"></script>
+  <script>
+    window.__decoded = null;
+    window.__decodeQR = async (dataUrl) => {
+      const img = new Image();
+      img.src = dataUrl;
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0);
+      const data = ctx.getImageData(0, 0, c.width, c.height);
+      const r = window.jsQR ? window.jsQR(data.data, c.width, c.height, { inversionAttempts: 'attemptBoth' }) : null;
+      window.__decoded = r ? r.data : null;
+      document.getElementById('out').textContent = JSON.stringify({
+        hasLib: typeof window.jsQR,
+        size: [c.width, c.height],
+        text: window.__decoded,
+      });
+      return window.__decoded;
+    };
+  </script>
+</body>
+</html>
