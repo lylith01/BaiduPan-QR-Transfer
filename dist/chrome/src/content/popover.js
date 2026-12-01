@@ -51,6 +51,9 @@
   input[type=text], input[type=password] { flex: 1; min-width: 0; padding: 6px 8px; font-size: 12px;
     border: 1px solid #d7dde5; border-radius: 7px; outline: none; background: #fbfcfe; }
   input:focus { border-color: #2b6cff; background: #fff; }
+  input.is-err { border-color: #dc2626 !important; background: #fef2f2; }
+  .pwderr { font-size: 12px; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca;
+    border-radius: 7px; padding: 5px 8px; margin-bottom: 7px; font-weight: 600; }
   button { border-radius: 7px; border: 1px solid transparent; cursor: pointer; font-size: 12px; font-weight: 600;
     padding: 6px 10px; }
   button.primary { background: #2b6cff; color: #fff; }
@@ -370,30 +373,39 @@
   async function probe(pwd) {
     const cur = st;
     if (!cur) return;
+    const fromNeedPwd = cur.state === 'needpwd';
     if (pwd !== undefined) {
       const v = String(pwd || '').trim();
       if (v !== cur.pwd) cur.pwdFromQr = false;
       cur.pwd = v;
     }
+    cur.verifyingPwd = fromNeedPwd && !!cur.pwd;
     cur.state = 'loading';
     cur.pwdErr = '';
     render();
 
     const r = await bg('share:probe', { surl: cur.surl, pwd: cur.pwd });
     if (st !== cur) return;
+    cur.verifyingPwd = false;
     const d = (r && r.data) || {};
 
     if (!r.ok) {
+      if (fromNeedPwd) {
+        cur.state = 'needpwd';
+        cur.pwdErr = r.error || '校验请求失败，请重试';
+        render();
+        return;
+      }
       cur.state = 'listError';
       cur.msg = r.error || '请求失败';
       render();
       return;
     }
     if (!d.ok) {
-      if (d.needPwd) {
+      if (d.needPwd || d.errno === -9 || d.errno === -12) {
         cur.state = 'needpwd';
-        cur.msg = d.msg || '该链接需要提取码';
-        cur.pwdErr = /错误|无效|失效/.test(cur.msg) ? cur.msg : '';
+        cur.msg = d.msg || (fromNeedPwd ? '提取码错误，请重新输入' : '该链接需要提取码');
+        cur.pwdErr = fromNeedPwd || /错误|无效|失效/.test(cur.msg) ? cur.msg : '';
         render();
         return;
       }
@@ -404,6 +416,12 @@
         return;
       }
       if (d.errno === -62) {
+        if (fromNeedPwd) {
+          cur.state = 'needpwd';
+          cur.pwdErr = d.msg || '操作过于频繁，请稍后重试';
+          render();
+          return;
+        }
         cur.state = 'listError';
         cur.msg = d.msg || '操作过于频繁，请稍后重试';
         render();
@@ -714,7 +732,8 @@
         </div></div>`;
     }
     if (st.state === 'loading') {
-      return `${head('网盘转存')}<div class="bd"><div class="muted">${st.title ? '正在校验分享…' : '正在检查链接…'}</div></div>`;
+      const tip = st.verifyingPwd ? '正在验证提取码…' : st.title ? '正在校验分享…' : '正在检查链接…';
+      return `${head('网盘转存')}<div class="bd"><div class="muted">${tip}</div></div>`;
     }
     if (st.state === 'invalid') {
       return `${head('链接无效')}<div class="bd">
@@ -726,11 +745,11 @@
         ${st.title ? `<div class="muted pw" style="margin-bottom:6px">分享：${escapeHtml(st.title)}</div>` : ''}
         ${
           st.pwdErr
-            ? `<div class="err" style="margin-bottom:6px">${escapeHtml(st.pwdErr)}</div>`
+            ? `<div class="pwderr">${escapeHtml(st.pwdErr)}</div>`
             : `<div class="muted" style="margin-bottom:6px">${escapeHtml(st.msg || '该链接需要提取码')}</div>`
         }
         <div class="pwdrow">
-          <input type="text" data-el="pwd" maxlength="8" placeholder="输入 4 位提取码" value="${escapeAttr(st.pwd || '')}" autocomplete="off" />
+          <input type="text" data-el="pwd" class="${st.pwdErr ? 'is-err' : ''}" maxlength="8" placeholder="输入 4 位提取码" value="${escapeAttr(st.pwd || '')}" autocomplete="off" />
           <button class="primary" data-act="usepwd">确定</button>
         </div>
         <div class="foot" style="justify-content:flex-start"><button class="ghost mini" data-act="close">取消</button></div>

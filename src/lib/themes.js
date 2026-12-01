@@ -299,6 +299,7 @@
       .chip { background: #031709 !important; border-color: rgba(0,255,65,.4) !important; color: #7ef29d !important; border-radius: 3px !important; }
       .chip.on { background: #083d16 !important; border-color: #00ff41 !important; color: #00ff41 !important; }
       .err { color: #ff5577 !important; } .ok { color: #00ff41 !important; }
+      .pwderr { background: rgba(127,29,29,.45) !important; border-color: #ff5577 !important; color: #ff8099 !important; border-radius: 3px !important; }
       .toast { background: #021206 !important; color: #00ff41 !important; border: 1px solid #00ff41 !important; border-radius: 3px !important; }
       `;
     }

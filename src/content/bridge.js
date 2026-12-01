@@ -162,12 +162,13 @@
     return r.json || {};
   }
 
-  /** 逐个 surl 变体试校验；成功时 BDCLND cookie 会被写下来 */
+  /** 逐个 surl 变体试校验；命中成功或明确的提取码错误(-9/-12)/限流(-62)立即返回，避免被后续前导1变体的 105 覆盖 */
   async function verifyPwd(surl, pwd) {
     let last = null;
     for (const s of surlVariants(surl)) {
       const j = await verifyOne(s, pwd);
       if (j.errno === 0 || j.errno === 12) return j;
+      if (j.errno === -9 || j.errno === -12 || j.errno === -62) return j;
       last = j;
     }
     return last || { errno: -1 };
@@ -333,8 +334,9 @@
       } else if (v.errno === -62) {
         return { errno: -62, msg: '操作过于频繁，稍后再试' };
       } else {
-        // 实测：提取码错误时 verify 也可能返回 105，必须靠页面内容再判一次
+        // 实测：提取码错误时 verify 也可能返回 105；先清理旧 BDCLND，再靠页面内容二次判定链接是否真实有效
         verifyErr = v;
+        clearBdclnd();
       }
     } else {
       clearBdclnd();
@@ -363,7 +365,9 @@
         msg: verifyErr || pwdStr ? '提取码错误，请重新输入' : '该链接需要提取码',
       };
     }
-    if (verifyErr) return { errno: 105, msg: errnoText(verifyErr, '分享链接已失效') };
+    if (verifyErr) {
+      return { errno: -9, needPwd: true, msg: '提取码错误，请重新输入' };
+    }
 
     if (!data.shareid || !data.shareUk) {
       return { errno: 105, msg: '无法解析分享信息（链接可能已失效）' };

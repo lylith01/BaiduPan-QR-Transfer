@@ -1,8 +1,6 @@
-# 网盘扫码转存 · Pan QR Transfer `v3.4.0`
+# 网盘扫码转存 · Pan QR Transfer `v1.0.2`
 
-![Manifest V3](https://img.shields.io/badge/Manifest-V3-2b6cff?style=flat-square)
 ![Browser](https://img.shields.io/badge/Browser-Chrome%20%7C%20Edge%20%7C%20Firefox-16a34a?style=flat-square)
-![Version](https://img.shields.io/badge/Version-3.4.0-7c3aed?style=flat-square)
 ![Local Decode](https://img.shields.io/badge/QR%20Decode-100%25%20Local-0f172a?style=flat-square)
 
 **本插件由我/DeepSeek v4.1 flash 1017/Genimi Neon共同完成，其中我负责给钱和结构功能设计，Deepseek负责基础框架搭建，Gemini负责完善功能**
