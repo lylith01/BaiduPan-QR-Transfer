@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "网盘扫码转存 · Pan QR Transfer",
-  "version": "3.4.1",
+  "version": "1.0.2",
   "description": "自定义热键截图框选二维码（兼容圆点/小恐龙/彩色等异形美化码）：百度网盘分享码小窗转存；通用二维码预览/播放/下载；内置多套主题风格一键切换与自定义。",
   "browser_specific_settings": {
     "gecko": {

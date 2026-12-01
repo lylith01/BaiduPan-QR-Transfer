@@ -1,4 +1,4 @@
-# 网盘扫码转存 · Pan QR Transfer `v1.0.1`
+# 网盘扫码转存 · Pan QR Transfer `v1.0.2`
 
 ![Browser](https://img.shields.io/badge/Browser-Chrome%20%7C%20Edge%20%7C%20Firefox-16a34a?style=flat-square)
 ![Local Decode](https://img.shields.io/badge/QR%20Decode-100%25%20Local-0f172a?style=flat-square)
