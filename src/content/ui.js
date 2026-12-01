@@ -290,7 +290,7 @@
     } else if (lastAuth.state === 'off') {
       setStatus(meta ? meta.statusOff : '未登录百度网盘', 'warn');
     } else if (lastAuth.state === 'err') {
-      setStatus(meta ? meta.statusErr : '网盘后台页连接失败', 'warn');
+      setStatus(meta ? meta.statusErr : '网盘接口连接失败', 'warn');
     }
   }
 

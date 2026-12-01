@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "网盘扫码转存 · Pan QR Transfer",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "自定义热键截图框选二维码（兼容圆点/小恐龙/彩色等异形美化码）：百度网盘分享码小窗转存；通用二维码预览/播放/下载；内置多套主题风格一键切换与自定义。",
   "minimum_chrome_version": "102",
   "permissions": [
@@ -10,7 +10,8 @@
     "scripting",
     "activeTab",
     "downloads",
-    "cookies"
+    "cookies",
+    "declarativeNetRequest"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -54,19 +55,6 @@
         "src/content/overlay.js",
         "src/content/popover.js",
         "src/content/ui.js"
-      ],
-      "run_at": "document_idle",
-      "all_frames": false
-    },
-    {
-      "matches": [
-        "*://pan.baidu.com/*",
-        "*://yun.baidu.com/*"
-      ],
-      "js": [
-        "src/lib/api.js",
-        "src/lib/share-parse.js",
-        "src/content/bridge.js"
       ],
       "run_at": "document_idle",
       "all_frames": false

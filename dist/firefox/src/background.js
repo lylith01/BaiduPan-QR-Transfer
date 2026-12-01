@@ -10,6 +10,7 @@ if (typeof importScripts === 'function') {
     ['__PANQR_API__', '/src/lib/api.js'],
     ['PanShareParse', '/src/lib/share-parse.js'],
     ['__PANQR_UTILS__', '/src/lib/qr-utils.js'],
+    ['__PANQR_CLIENT__', '/src/lib/pan-client.js'],
   ];
   for (const [key, path] of libs) {
     if (typeof globalThis[key] === 'undefined') {
@@ -26,89 +27,33 @@ if (typeof importScripts === 'function') {
   const A = globalThis.__PANQR_API__;
   const SP = globalThis.PanShareParse;
   const QU = globalThis.__PANQR_UTILS__;
+  const PC = globalThis.__PANQR_CLIENT__;
   const { api, isFirefox, bg: _bg, toTab, activeTab, capture, getOptions, errText } = A;
 
-  const PAN_DISK = 'https://pan.baidu.com/disk/main';
   const PAN_HOME = 'https://pan.baidu.com/';
-  const BRIDGE_FILES = ['src/lib/api.js', 'src/lib/share-parse.js', 'src/content/bridge.js'];
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let bridgePromise = null;
   let loginPromise = null;
 
-  /* ---------------- pan.baidu.com 桥 ---------------- */
+  /* ---------------- 后台静默网盘调用（零标签页） ---------------- */
 
-  async function pingBridge(tabId) {
-    const r = await toTab(tabId, { type: 'ping' });
-    return !!(r && r.ok && r.pong);
-  }
-
-  async function injectBridge(tabId) {
+  async function callPan(fnName, payload, timeoutMs = 45000) {
+    if (!PC || typeof PC[fnName] !== 'function') {
+      return { ok: false, msg: '网盘静默客户端未初始化' };
+    }
     try {
-      await api.scripting.executeScript({ target: { tabId }, files: BRIDGE_FILES });
-      return true;
-    } catch {
-      return false;
+      const res = await Promise.race([
+        Promise.resolve().then(() => PC[fnName](payload || {})),
+        sleep(timeoutMs).then(() => ({ ok: false, msg: '网盘接口超时' })),
+      ]);
+      return res || { ok: false, msg: '空响应' };
+    } catch (e) {
+      return { ok: false, msg: errText(e) };
     }
-  }
-
-  async function findBridgeTab() {
-    let tabs = [];
-    try {
-      tabs = await api.tabs.query({ url: ['*://pan.baidu.com/*', '*://yun.baidu.com/*'] });
-    } catch {
-      tabs = [];
-    }
-    for (const t of tabs) {
-      if (t.id != null && t.status === 'complete' && (await pingBridge(t.id))) return t.id;
-    }
-    return tabs.length && tabs[0].id != null ? tabs[0].id : null;
-  }
-
-  async function ensureBridgeInner() {
-    const existing = await findBridgeTab();
-    if (existing != null) {
-      if (await pingBridge(existing)) return existing;
-      // 优先向用户已打开的网盘页补注入桥脚本，而不是强行跳转覆盖其当前页面
-      if (await injectBridge(existing)) {
-        await sleep(150);
-        if (await pingBridge(existing)) return existing;
-      }
-      for (let i = 0; i < 15; i += 1) {
-        await sleep(300);
-        if (await pingBridge(existing)) return existing;
-      }
-    }
-
-    const tab = await api.tabs.create({ url: PAN_DISK, active: false });
-    const tabId = tab.id;
-    for (let i = 0; i < 60; i += 1) {
-      await sleep(300);
-      if (await pingBridge(tabId)) return tabId;
-    }
-    throw new Error('网盘后台页未能就绪（请确认能正常打开 pan.baidu.com）');
-  }
-
-  async function ensureBridge() {
-    if (bridgePromise) return bridgePromise;
-    bridgePromise = ensureBridgeInner().finally(() => {
-      bridgePromise = null;
-    });
-    return bridgePromise;
-  }
-
-  async function bridge(type, payload, timeoutMs = 45000) {
-    const tabId = await ensureBridge();
-    const res = await Promise.race([
-      toTab(tabId, { type, ...(payload || {}) }),
-      sleep(timeoutMs).then(() => ({ ok: false, error: '网盘接口超时' })),
-    ]);
-    if (res && res.ok === false && !res.msg && res.error) return { ok: false, msg: res.error };
-    return res || { ok: false, msg: '空响应' };
   }
 
   async function panStatus() {
     try {
-      const r = await bridge('status', {}, 20000);
+      const r = await callPan('status', {}, 20000);
       return { ok: true, ...r };
     } catch (e) {
       return { ok: false, msg: errText(e) };
@@ -201,10 +146,7 @@ if (typeof importScripts === 'function') {
       'XFCS',
     ]);
     try {
-      const existing = await findBridgeTab();
-      if (existing != null && (await pingBridge(existing))) {
-        await toTab(existing, { type: 'logout' });
-      }
+      await callPan('logout', {}, 10000);
     } catch {
       /* ignore */
     }
@@ -285,9 +227,6 @@ if (typeof importScripts === 'function') {
         for (const t of tabs) {
           if (t.id != null && /^https?:/i.test(t.url || '')) {
             await injectInto(t.id);
-            if (/^https?:\/\/(?:pan|yun)\.baidu\.com\//i.test(t.url || '')) {
-              await injectBridge(t.id);
-            }
           }
         }
       } catch {
@@ -659,12 +598,12 @@ if (typeof importScripts === 'function') {
     'pan:status': () => panStatus(),
     'pan:login': (_m, sender) => loginWindow(sender && sender.tab),
     'pan:logout': () => logoutPan(),
-    'pan:dirs': (m) => bridge('myDirs', { dir: m.dir }),
-    'pan:mkdir': (m) => bridge('mkdir', { path: m.path }),
-    'share:list': (m) => bridge('shareList', { surl: m.surl, pwd: m.pwd, dir: m.dir }, 60000),
-    'share:probe': (m) => bridge('probe', { surl: m.surl, pwd: m.pwd }, 60000),
-    'share:save': (m) => bridge('transfer', { surl: m.surl, pwd: m.pwd, fsids: m.fsids, dirPath: m.dirPath }, 90000),
-    'transfer:link': (m) => bridge('transfer', { link: m.link, pwd: m.pwd, dirPath: m.dirPath }, 90000),
+    'pan:dirs': (m) => callPan('myDirs', { dir: m.dir }),
+    'pan:mkdir': (m) => callPan('mkdir', { path: m.path }),
+    'share:list': (m) => callPan('shareList', { surl: m.surl, pwd: m.pwd, dir: m.dir }, 60000),
+    'share:probe': (m) => callPan('probe', { surl: m.surl, pwd: m.pwd }, 60000),
+    'share:save': (m) => callPan('transfer', { surl: m.surl, pwd: m.pwd, fsids: m.fsids, dirPath: m.dirPath }, 90000),
+    'transfer:link': (m) => callPan('transfer', { link: m.link, pwd: m.pwd, dirPath: m.dirPath }, 90000),
     'qr:inspect': (m) => inspectQrUrl(m.text),
     'qr:openTab': (m) => openTabUrl(m),
     'qr:download': (m) => downloadUrl(m),

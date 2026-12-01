@@ -163,7 +163,7 @@
       if (msg) msg.textContent = '';
     } else {
       if (dot) dot.className = 'dot warn';
-      txt.textContent = r.ok ? '未登录百度网盘' : '网盘后台页连接失败';
+      txt.textContent = r.ok ? '未登录百度网盘' : '网盘接口连接失败';
       if (btnIn) btnIn.style.display = '';
       if (btnOut) btnOut.style.display = 'none';
     }

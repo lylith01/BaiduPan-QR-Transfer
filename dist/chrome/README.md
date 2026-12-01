@@ -1,4 +1,4 @@
-# 网盘扫码转存 · Pan QR Transfer `v1.0.2`
+# 网盘扫码转存 · Pan QR Transfer `v1.0.3`
 
 ![Browser](https://img.shields.io/badge/Browser-Chrome%20%7C%20Edge%20%7C%20Firefox-16a34a?style=flat-square)
 ![Local Decode](https://img.shields.io/badge/QR%20Decode-100%25%20Local-0f172a?style=flat-square)
@@ -50,7 +50,7 @@
 
 ### Chrome / Edge（Chromium 内核）
 
-1. 下载本仓库（或直接下载 Release 中的 `pan-qr-transfer-chrome.zip` 并解压）；
+1. 下载本仓库（或直接下载 Release 中的 `pan-qr-transfer-v1.0.3-chrome.zip` 并解压）；
 2. 在地址栏打开 `chrome://extensions/`（Edge 为 `edge://extensions/`），开启右上角 **「开发者模式」**；
 3. 点击 **「加载已解压的扩展程序」**，选择 `dist/chrome` 目录（或 zip 解压目录）即可生效。
 
@@ -58,7 +58,7 @@
 
 ### Firefox
 0. **FireFox版本暂无签名，常规版本FireFox浏览器无法安装，如需安装请切换到长期支持版或开发者版的FireFox**
-1. 下载本仓库（或解压 `pan-qr-transfer-firefox.zip`）；
+1. 下载本仓库（或解压 `pan-qr-transfer-v1.0.3-firefox.zip`）；
 2. 地址栏打开 `about:debugging#/runtime/this-firefox` → 点击 **「临时载入附加组件」** → 选择 `dist/firefox/manifest.json`（或使用 `npx web-ext run --source-dir dist/firefox`）；
 3. **首次使用必做**：进入扩展「选项 / 设置页」，点击顶部提示栏的 **「授权」** 按钮授予 `<all_urls>` 权限（Firefox MV3 默认将主机权限设为可选，未授权时无法调用截屏 API）。
 
@@ -189,8 +189,8 @@ pan-qr-transfer/
 ├─ tools/
 │  └─ selftest.mjs                # 清单完整性、主题引擎、解析/热键/异形二维码自动化自检
 ├─ dist/                          # 构建产物（dist/chrome & dist/firefox）
-├─ pan-qr-transfer-chrome.zip     # Chrome / Edge 打包分发文件
-└─ pan-qr-transfer-firefox.zip    # Firefox 打包分发文件
+├─ pan-qr-transfer-v1.0.3-chrome.zip     # Chrome / Edge 打包分发文件
+└─ pan-qr-transfer-v1.0.3-firefox.zip    # Firefox 打包分发文件
 ```
 
 ### 本地开发与打包命令
@@ -210,8 +210,8 @@ Windows PowerShell 一键重新打包为 `.zip`：
 ```powershell
 $ProgressPreference = 'SilentlyContinue'
 node build.mjs
-Compress-Archive -Path dist\chrome\*  -DestinationPath pan-qr-transfer-chrome.zip  -Force
-Compress-Archive -Path dist\firefox\* -DestinationPath pan-qr-transfer-firefox.zip -Force
+Compress-Archive -Path dist\chrome\*  -DestinationPath pan-qr-transfer-v1.0.3-chrome.zip  -Force
+Compress-Archive -Path dist\firefox\* -DestinationPath pan-qr-transfer-v1.0.3-firefox.zip -Force
 ```
 
 ---
